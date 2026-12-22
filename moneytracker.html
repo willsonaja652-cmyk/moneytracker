@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aplikasi Keuangan Pribadi</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: #f3f4f6;
+      color: #1f2937;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      color: #111827;
+    }
+
+    /* Ringkasan Kartu */
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: #ffffff;
+      padding: 16px;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+      text-align: center;
+    }
+
+    .card h3 {
+      font-size: 0.85rem;
+      color: #6b7280;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .card .amount {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .balance .amount { color: #2563eb; }
+    .income .amount { color: #16a34a; }
+    .expense .amount { color: #dc2626; }
+    .hutang .amount { color: #ca8a04; }
+
+    /* Panel Umum & Chart */
+    .panel {
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+      margin-bottom: 24px;
+    }
+
+    .panel h2 {
+      font-size: 1.15rem;
+      margin-bottom: 16px;
+      color: #111827;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      max-width: 360px;
+      height: 360px;
+      margin: 0 auto;
+    }
+
+    .chart-empty {
+      text-align: center;
+      color: #9ca3af;
+      padding: 40px 0;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    /* Form Input */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 12px;
+    }
+
+    .form-group.full {
+      grid-column: span 2;
+    }
+
+    label {
+      font-size: 0.85rem;
+      margin-bottom: 4px;
+      color: #374151;
+      font-weight: 500;
+    }
+
+    input, select {
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: #2563eb;
+    }
+
+    button.btn-submit {
+      width: 100%;
+      padding: 12px;
+      background-color: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button.btn-submit:hover {
+      background-color: #1d4ed8;
+    }
+
+    /* Card Pembayaran Hutang */
+    .debt-payment-card {
+      border-left: 5px solid #ca8a04;
+    }
+
+    .debt-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fefce8;
+      border: 1px solid #fde047;
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+
+    .debt-meta strong {
+      color: #854d0e;
+    }
+
+    button.btn-pay-debt {
+      width: 100%;
+      padding: 12px;
+      background-color: #ca8a04;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button.btn-pay-debt:hover {
+      background-color: #a16207;
+    }
+
+    .debt-history {
+      margin-top: 16px;
+      border-top: 1px solid #e5e7eb;
+      padding-top: 12px;
+    }
+
+    .debt-history h3 {
+      font-size: 0.9rem;
+      color: #4b5563;
+      margin-bottom: 8px;
+    }
+
+    /* Filter & Riwayat */
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .history-header select {
+      padding: 6px 10px;
+      font-size: 0.85rem;
+    }
+
+    .transaction-list {
+      list-style: none;
+    }
+
+    .transaction-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .transaction-item:last-child {
+      border-bottom: none;
+    }
+
+    .tx-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tx-desc {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .tx-meta {
+      font-size: 0.8rem;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+
+    .tx-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .tx-amount {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .tx-amount.income { color: #16a34a; }
+    .tx-amount.expense { color: #dc2626; }
+    .tx-amount.hutang { color: #ca8a04; }
+
+    .btn-delete {
+      background: #fee2e2;
+      color: #dc2626;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .btn-delete:hover {
+      background: #fecaca;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #9ca3af;
+      padding: 16px 0;
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 720px) {
+      .summary {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .summary {
+        grid-template-columns: 1fr;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .form-group.full {
+        grid-column: span 1;
+      }
+      .debt-meta {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Aplikasi Keuangan Pribadi</h1>
+    </header>
+
+    <!-- Ringkasan Saldo -->
+    <section class="summary">
+      <div class="card balance">
+        <h3>Total Saldo</h3>
+        <div class="amount" id="totalBalance">Rp 0</div>
+      </div>
+      <div class="card income">
+        <h3>Total Pemasukan</h3>
+        <div class="amount" id="totalIncome">Rp 0</div>
+      </div>
+      <div class="card expense">
+        <h3>Total Pengeluaran</h3>
+        <div class="amount" id="totalExpense">Rp 0</div>
+      </div>
+      <div class="card hutang">
+        <h3>Total Hutang</h3>
+        <div class="amount" id="totalHutang">Rp 0</div>
+      </div>
+    </section>
+
+    <!-- Chart Pemasukan vs Pengeluaran vs Hutang -->
+    <section class="panel">
+      <h2>Perbandingan Pemasukan, Pengeluaran & Hutang</h2>
+      <div class="chart-wrapper">
+        <canvas id="financeChart"></canvas>
+      </div>
+      <div class="chart-empty" id="chartEmpty">Belum ada data pemasukan, pengeluaran, atau hutang untuk ditampilkan.</div>
+    </section>
+
+    <!-- Card Pembayaran Hutang -->
+    <section class="panel debt-payment-card">
+      <h2>Pembayaran Hutang</h2>
+      <div class="debt-meta">
+        <span>Sisa Hutang Aktif: <strong id="remainingDebtText">Rp 0</strong></span>
+        <span>Total Terbayar: <strong id="paidDebtText">Rp 0</strong></span>
+      </div>
+      <form id="debtForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="debtDesc">Keterangan Pembayaran</label>
+            <input type="text" id="debtDesc" placeholder="Contoh: Cicilan ke-1, Bayar hutang Budi..." required />
+          </div>
+          <div class="form-group">
+            <label for="debtAmount">Nominal Bayar (Rp)</label>
+            <input type="number" id="debtAmount" min="1" placeholder="100000" required />
+          </div>
+          <div class="form-group full">
+            <label for="debtDate">Tanggal Pembayaran</label>
+            <input type="date" id="debtDate" required />
+          </div>
+        </div>
+        <button type="submit" class="btn-pay-debt">Bayar Hutang</button>
+      </form>
+
+      <div class="debt-history">
+        <h3>Riwayat Pembayaran Hutang</h3>
+        <ul class="transaction-list" id="debtPaymentList"></ul>
+      </div>
+    </section>
+
+    <!-- Form Tambah Transaksi -->
+    <section class="panel">
+      <h2>Tambah Transaksi</h2>
+      <form id="txForm">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="desc">Keterangan</label>
+            <input type="text" id="desc" placeholder="Contoh: Gaji bulanan, Makan siang..." required />
+          </div>
+
+          <div class="form-group">
+            <label for="amount">Nominal (Rp)</label>
+            <input type="number" id="amount" min="1" placeholder="50000" required />
+          </div>
+
+          <div class="form-group">
+            <label for="type">Jenis Transaksi</label>
+            <select id="type" required>
+              <option value="expense">Pengeluaran</option>
+              <option value="income">Pemasukan</option>
+              <option value="hutang">Hutang</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="category">Kategori</label>
+            <select id="category" required>
+              <option value="Makan & Minum">Makan & Minum</option>
+              <option value="Transportasi">Transportasi</option>
+              <option value="Belanja">Belanja</option>
+              <option value="Tagihan">Tagihan</option>
+              <option value="Gaji">Gaji</option>
+              <option value="Bonus / Usaha">Bonus / Usaha</option>
+              <option value="Hutang">Hutang</option>
+              <option value="Pembayaran Hutang">Pembayaran Hutang</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="date">Tanggal</label>
+            <input type="date" id="date" required />
+          </div>
+        </div>
+        <button type="submit" class="btn-submit">Simpan Transaksi</button>
+      </form>
+    </section>
+
+    <!-- Riwayat Transaksi -->
+    <section class="panel">
+      <div class="history-header">
+        <h2>Riwayat Transaksi</h2>
+        <select id="filterType">
+          <option value="all">Semua</option>
+          <option value="income">Pemasukan</option>
+          <option value="expense">Pengeluaran</option>
+          <option value="hutang">Hutang</option>
+        </select>
+      </div>
+      <ul class="transaction-list" id="txList"></ul>
+    </section>
+  </div>
+
+  <script>
+    const txForm = document.getElementById('txForm');
+    const debtForm = document.getElementById('debtForm');
+    const txList = document.getElementById('txList');
+    const debtPaymentList = document.getElementById('debtPaymentList');
+    const totalBalanceEl = document.getElementById('totalBalance');
+    const totalIncomeEl = document.getElementById('totalIncome');
+    const totalExpenseEl = document.getElementById('totalExpense');
+    const totalHutangEl = document.getElementById('totalHutang');
+    const remainingDebtTextEl = document.getElementById('remainingDebtText');
+    const paidDebtTextEl = document.getElementById('paidDebtText');
+    const filterTypeEl = document.getElementById('filterType');
+    const dateInput = document.getElementById('date');
+    const debtDateInput = document.getElementById('debtDate');
+    const chartEmptyEl = document.getElementById('chartEmpty');
+    const ctx = document.getElementById('financeChart').getContext('2d');
+
+    const today = new Date();
+    dateInput.valueAsDate = today;
+    debtDateInput.valueAsDate = today;
+
+    let transactions = JSON.parse(localStorage.getItem('keuangan_data')) || [];
+    let debtPayments = JSON.parse(localStorage.getItem('keuangan_debt_payments')) || [];
+    let financeChart = null;
+
+    function formatRupiah(number) {
+      return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        minimumFractionDigits: 0
+      }).format(number);
+    }
+
+    function saveData() {
+      localStorage.setItem('keuangan_data', JSON.stringify(transactions));
+      localStorage.setItem('keuangan_debt_payments', JSON.stringify(debtPayments));
+    }
+
+    function updateChart(income, expense, remainingDebt) {
+      const total = income + expense + remainingDebt;
+
+      if (total === 0) {
+        document.querySelector('.chart-wrapper').style.display = 'none';
+        chartEmptyEl.style.display = 'block';
+        if (financeChart) {
+          financeChart.destroy();
+          financeChart = null;
+        }
+        return;
+      }
+
+      document.querySelector('.chart-wrapper').style.display = 'block';
+      chartEmptyEl.style.display = 'none';
+
+      const dataValues = [income, expense, remainingDebt];
+      const labels = ['Pemasukan', 'Pengeluaran', 'Hutang'];
+      const colors = ['#16a34a', '#dc2626', '#eab308'];
+
+      if (financeChart) {
+        financeChart.data.datasets[0].data = dataValues;
+        financeChart.update();
+        return;
+      }
+
+      financeChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{
+            data: dataValues,
+            backgroundColor: colors,
+            borderColor: '#ffffff',
+            borderWidth: 3,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '58%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                padding: 16,
+                font: { size: 13 }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const value = context.parsed || 0;
+                  const pct = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                  return `${context.label}: ${formatRupiah(value)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function updateSummary() {
+      const income = transactions
+        .filter(tx => tx.type === 'income')
+        .reduce((sum, tx) => sum + tx.amount, 0);
+
+      const expense = transactions
+        .filter(tx => tx.type === 'expense')
+        .reduce((sum, tx) => sum + tx.amount, 0);
+
+      const totalDebtRecorded = transactions
+        .filter(tx => tx.type === 'hutang')
+        .reduce((sum, tx) => sum + tx.amount, 0);
+
+      const totalPaidDebt = debtPayments
+        .reduce((sum, p) => sum + p.amount, 0);
+
+      const remainingDebt = Math.max(0, totalDebtRecorded - totalPaidDebt);
+      const balance = income - expense;
+
+      totalBalanceEl.textContent = formatRupiah(balance);
+      totalIncomeEl.textContent = formatRupiah(income);
+      totalExpenseEl.textContent = formatRupiah(expense);
+      totalHutangEl.textContent = formatRupiah(remainingDebt);
+
+      remainingDebtTextEl.textContent = formatRupiah(remainingDebt);
+      paidDebtTextEl.textContent = formatRupiah(totalPaidDebt);
+
+      updateChart(income, expense, remainingDebt);
+    }
+
+    function renderDebtPayments() {
+      debtPaymentList.innerHTML = '';
+
+      if (debtPayments.length === 0) {
+        debtPaymentList.innerHTML = '<li class="empty-state">Belum ada pembayaran hutang.</li>';
+        return;
+      }
+
+      debtPayments
+        .slice()
+        .sort((a, b) => new Date(b.date) - new Date(a.date))
+        .forEach(p => {
+          const li = document.createElement('li');
+          li.className = 'transaction-item';
+          li.innerHTML = `
+            <div class="tx-info">
+              <span class="tx-desc">${p.desc}</span>
+              <span class="tx-meta">Pembayaran Hutang • ${p.date}</span>
+            </div>
+            <div class="tx-right">
+              <span class="tx-amount hutang">- ${formatRupiah(p.amount)}</span>
+              <button class="btn-delete" onclick="deleteDebtPayment(${p.id})">Hapus</button>
+            </div>
+          `;
+          debtPaymentList.appendChild(li);
+        });
+    }
+
+    function renderTransactions() {
+      const filter = filterTypeEl.value;
+      txList.innerHTML = '';
+
+      const filtered = transactions.filter(tx => {
+        if (filter === 'all') return true;
+        return tx.type === filter;
+      });
+
+      if (filtered.length === 0) {
+        txList.innerHTML = '<li class="empty-state">Belum ada transaksi.</li>';
+        return;
+      }
+
+      filtered
+        .slice()
+        .sort((a, b) => new Date(b.date) - new Date(a.date))
+        .forEach(tx => {
+          const li = document.createElement('li');
+          li.className = 'transaction-item';
+
+          const sign = tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : '';
+
+          li.innerHTML = `
+            <div class="tx-info">
+              <span class="tx-desc">${tx.desc}</span>
+              <span class="tx-meta">${tx.category} • ${tx.date}</span>
+            </div>
+            <div class="tx-right">
+              <span class="tx-amount ${tx.type}">${sign} ${formatRupiah(tx.amount)}</span>
+              <button class="btn-delete" onclick="deleteTransaction(${tx.id})">Hapus</button>
+            </div>
+          `;
+          txList.appendChild(li);
+        });
+    }
+
+    debtForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const desc = document.getElementById('debtDesc').value.trim();
+      const amount = parseFloat(document.getElementById('debtAmount').value);
+      const date = document.getElementById('debtDate').value;
+
+      const totalDebtRecorded = transactions
+        .filter(tx => tx.type === 'hutang')
+        .reduce((sum, tx) => sum + tx.amount, 0);
+      const totalPaidDebt = debtPayments.reduce((sum, p) => sum + p.amount, 0);
+      const remainingDebt = Math.max(0, totalDebtRecorded - totalPaidDebt);
+
+      if (remainingDebt === 0) {
+        alert('Tidak ada sisa hutang aktif untuk dibayar.');
+        return;
+      }
+
+      if (amount > remainingDebt) {
+        alert(`Nominal melebihi sisa hutang (${formatRupiah(remainingDebt)}).`);
+        return;
+      }
+
+      const paymentId = Date.now();
+
+      debtPayments.push({
+        id: paymentId,
+        desc,
+        amount,
+        date
+      });
+
+      // Catat pembayaran hutang sebagai pengeluaran agar saldo & chart ikut ter-update
+      transactions.push({
+        id: paymentId + 1,
+        linkedDebtPaymentId: paymentId,
+        desc: `Bayar Hutang: ${desc}`,
+        amount,
+        type: 'expense',
+        category: 'Pembayaran Hutang',
+        date
+      });
+
+      saveData();
+      updateSummary();
+      renderDebtPayments();
+      renderTransactions();
+
+      debtForm.reset();
+      debtDateInput.valueAsDate = new Date();
+    });
+
+    function deleteDebtPayment(paymentId) {
+      debtPayments = debtPayments.filter(p => p.id !== paymentId);
+      transactions = transactions.filter(tx => tx.linkedDebtPaymentId !== paymentId);
+      saveData();
+      updateSummary();
+      renderDebtPayments();
+      renderTransactions();
+    }
+
+    txForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const newTx = {
+        id: Date.now(),
+        desc: document.getElementById('desc').value.trim(),
+        amount: parseFloat(document.getElementById('amount').value),
+        type: document.getElementById('type').value,
+        category: document.getElementById('category').value,
+        date: document.getElementById('date').value
+      };
+
+      transactions.push(newTx);
+      saveData();
+      updateSummary();
+      renderTransactions();
+
+      txForm.reset();
+      dateInput.valueAsDate = new Date();
+    });
+
+    function deleteTransaction(id) {
+      transactions = transactions.filter(tx => tx.id !== id);
+      saveData();
+      updateSummary();
+      renderTransactions();
+    }
+
+    filterTypeEl.addEventListener('change', renderTransactions);
+
+    updateSummary();
+    renderDebtPayments();
+    renderTransactions();
+  </script>
+</body>
+</html>
